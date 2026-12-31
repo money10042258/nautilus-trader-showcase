@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nautilus Trader — 高效能事件驅動交易引擎 展示站（依原版文件重現）</title><style>
+*{box-sizing:border-box}body{margin:0;font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;background:#0b1220;color:#e8eef7;line-height:1.65}
+a{color:#7dd3fc}.wrap{max-width:1080px;margin:0 auto;padding:20px 18px 60px}
+.disclaimer{background:#451a03;border:1px solid #f59e0b;color:#fde68a;border-radius:12px;padding:14px 16px;font-weight:700;margin:14px 0}
+.hero{background:linear-gradient(135deg,#13294b,#0f3d3e);border:1px solid #2b4a73;border-radius:18px;padding:28px 24px}
+h1{margin:.1em 0;font-size:34px}h2{margin-top:34px;border-left:5px solid #38bdf8;padding-left:10px}h3{margin:18px 0 8px}
+.sub{color:#bcd0e8}.badges span{display:inline-block;background:#1e3a5f;border:1px solid #3b82f6;border-radius:999px;padding:3px 12px;margin:4px 6px 4px 0;font-size:14px}
+.card{background:#111c30;border:1px solid #263d5f;border-radius:14px;padding:18px;margin:14px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+label{display:block;font-size:14px;color:#bcd0e8;margin-bottom:4px}
+input,select,textarea{width:100%;padding:10px;border-radius:9px;border:1px solid #35527a;background:#0b1628;color:#fff;font-size:15px}
+button{background:#0284c7;color:#fff;border:0;border-radius:10px;padding:11px 20px;font-size:16px;font-weight:700;cursor:pointer;margin:10px 8px 10px 0}
+button:hover{background:#0369a1}button.ghost{background:#1e3a5f}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{border-bottom:1px solid #263d5f;padding:8px;text-align:left;vertical-align:top}
+th{color:#93c5fd}.st{display:inline-block;border-radius:999px;padding:1px 10px;font-size:12px;font-weight:700;white-space:nowrap}
+.done{background:#14532d;color:#86efac}.subset{background:#713f12;color:#fde68a}.mock{background:#4c1d95;color:#c4b5fd}.blocked{background:#7f1d1d;color:#fca5a5}
+pre{background:#020617;border:1px solid #1e3a5f;border-radius:10px;padding:14px;overflow:auto;white-space:pre-wrap;word-break:break-word;font-size:13px}
+.kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:12px 0}
+.kpi div{background:#0b1628;border:1px solid #263d5f;border-radius:10px;padding:12px}.kpi b{font-size:20px;display:block;color:#7dd3fc}
+canvas{width:100%;height:220px;background:#020617;border:1px solid #263d5f;border-radius:10px}
+.small{font-size:13px;color:#9db4d0}.warn{color:#fca5a5;font-weight:700}.ok{color:#86efac}
+.log{max-height:240px;overflow:auto}
+@media(max-width:640px){h1{font-size:26px}table{font-size:13px}}
+</style></head><body><div class="wrap">
+<div class="disclaimer">⚠️ 誠實標示：本頁是依原版公開文件／README 規格重現的教學展示站，<u>不是原版軟體</u>，未安裝、未執行原版程式。不連真帳戶、不下真單；所有行情與成交皆為紙上模擬（Mock）資料，計算邏輯在本頁 JavaScript 真實運算。投資有風險，本頁不構成投資建議。</div>
+<header class="hero"><h1>Nautilus Trader — 高效能事件驅動交易引擎</h1><p class="sub">Rust 核心＋Python 介面：回測與實盤同一份策略程式，事件驅動到奈秒級時間戳。</p>
+<div class="badges"><span>⭐ GitHub 約 20,000+ 星（2026-12-30 存檔 ledger 記錄）</span><span>原版 repo：<a href="https://github.com/nautechsystems/nautilus_trader" target="_blank" rel="noopener">github.com/nautechsystems/nautilus_trader</a></span><span>共 17 項：已重現可操作 3、子集 5、Mock 2、Blocked 7</span></div>
+<p>Nautilus Trader 是高效能的開源演算法交易平台，核心用 Rust 寫、策略用 Python 寫，強調回測與實盤行為一致：同一套事件驅動引擎、訂單與持倉模型，換場地 adapter 就能從回測切到實盤。本頁重現事件驅動回測迴圈與設定格式；真場地連線一律 Blocked。</p></header>
+
+<h2>一、白話說它是什麼</h2><div class="grid"><div class='card'><h3>回測=實盤同一程式</h3><p>策略只跟事件打交道，不分回測或實盤，減少上線行為落差。</p></div><div class='card'><h3>Rust 核心效能</h3><p>撮合、資料、風控核心是 Rust，適合高頻與大量回測。</p></div><div class='card'><h3>事件驅動全紀錄</h3><p>訂單提交、成交、持倉開平都是事件，可重播、可稽核。</p></div><div class='card'><h3>多場地 Adapter</h3><p>Binance、Bybit、OKX、IB 等場地各自 adapter，介面統一。</p></div></div>
+
+<h2>二、核心迴圈：親手操作（真計算）</h2>
+
+<div class="card"><h3>事件驅動回測模擬器（EMA 交叉、真計算）</h3>
+<p class="small">白話：Nautilus Trader 的賣點是「回測與實盤用同一份策略程式」，靠事件驅動引擎把行情、訂單、成交、持倉都變成事件。下面用模擬分鐘級價格序列真跑 EMA 交叉策略，含延遲與手續費，並輸出它風格的事件日誌（OrderSubmitted → OrderFilled → PositionOpened…）。紙上模擬，不連任何場地。</p>
+<div class="grid">
+<div><label>場地 Venue</label><select id="nVenue"><option>BINANCE</option><option>INTERACTIVE_BROKERS</option><option>BYBIT</option><option>OKX</option><option>SIM</option></select></div>
+<div><label>商品 Instrument</label><input id="nInst" value="BTCUSDT-PERP"></div>
+<div><label>快 EMA 週期</label><input id="nFast" type="number" value="10" min="2" max="100"></div>
+<div><label>慢 EMA 週期</label><input id="nSlow" type="number" value="30" min="3" max="200"></div>
+<div><label>下單數量</label><input id="nQty" type="number" value="0.5" step="0.1" min="0.01"></div>
+<div><label>起始資金（USDT）</label><input id="nCap" type="number" value="100000" step="1000"></div>
+<div><label>成交延遲（根 Bar）</label><input id="nLag" type="number" value="1" min="0" max="10"></div>
+<div><label>手續費（bps）</label><input id="nFee" type="number" value="4" min="0" step="0.5"></div>
+<div><label>種子</label><input id="nSeed" type="number" value="99"></div>
+</div>
+<button onclick="runNaut()">▶ 跑事件驅動回測（紙上模擬）</button>
+<button class="ghost" onclick="genNautCfg()">產生 BacktestEngine 設定（組裝文字）</button>
+<div class="kpi" id="nKpi"></div><canvas id="nChart"></canvas>
+<h3>事件日誌（依原版事件命名風格）</h3><pre id="nLog" class="log"></pre>
+<h3>設定組裝</h3><pre id="nCfg">按「產生設定」組裝原版 Python 設定文字（不執行）。</pre></div>
+
+
+<h2>三、覆蓋清單（照原版公開文件／README 規格盤點編號）</h2>
+<p class="small">共 17 項：已重現可操作 3、子集 5、Mock 2、Blocked 7。分級定義：<span class="st done">已重現・可操作</span> 本頁可真的輸入並算出結果；<span class="st subset">子集重現</span> 只做代表性一部分；<span class="st mock">Mock 模擬</span> 用假資料演流程；<span class="st blocked">Blocked・需原版</span> 需要原版軟體、真帳戶、真資料或金鑰，本頁不做。</p>
+<div class="card" style="overflow:auto"><table><thead><tr><th>#</th><th>規格項目</th><th>白話說明／本頁做到哪</th><th>狀態</th></tr></thead><tbody>
+<tr><td>01</td><td><b>BacktestEngine 回測引擎</b></td><td>本頁真跑事件驅動式模擬：訊號→延遲→成交→持倉。</td><td><span class='st done'>已重現・可操作</span></td></tr>
+<tr><td>02</td><td><b>EMA 交叉範例策略</b></td><td>本頁真算快慢 EMA 交叉進出場。</td><td><span class='st done'>已重現・可操作</span></td></tr>
+<tr><td>03</td><td><b>事件模型（OrderSubmitted/Filled/PositionOpened…）</b></td><td>日誌依原版事件命名呈現。</td><td><span class='st mock'>Mock 模擬</span></td></tr>
+<tr><td>04</td><td><b>撮合與延遲模型（FillModel/LatencyModel）</b></td><td>本頁以固定延遲 Bar 數＋bps 手續費子集模擬。</td><td><span class='st subset'>子集重現</span></td></tr>
+<tr><td>05</td><td><b>風控引擎 RiskEngine</b></td><td>本頁日誌 Mock 啟動訊息，未做完整規則。</td><td><span class='st mock'>Mock 模擬</span></td></tr>
+<tr><td>06</td><td><b>組合 Portfolio 與損益計算</b></td><td>本頁真算權益、回撤、勝率子集指標。</td><td><span class='st subset'>子集重現</span></td></tr>
+<tr><td>07</td><td><b>資料目錄 DataCatalog（Parquet）</b></td><td>歷史資料存取需原版與資料檔。</td><td><span class='st blocked'>Blocked・需原版</span></td></tr>
+<tr><td>08</td><td><b>Bar 聚合與指標（EMA 等）</b></td><td>本頁真算 EMA；Tick→Bar 聚合未做。</td><td><span class='st subset'>子集重現</span></td></tr>
+<tr><td>09</td><td><b>訂單類型（市價/限價/停損/OCO 等）</b></td><td>本頁只做市價單子集。</td><td><span class='st subset'>子集重現</span></td></tr>
+<tr><td>10</td><td><b>場地 Adapter：Binance/Bybit/OKX</b></td><td>需真帳戶金鑰與連線，本頁不連。</td><td><span class='st blocked'>Blocked・需原版</span></td></tr>
+<tr><td>11</td><td><b>場地 Adapter：Interactive Brokers</b></td><td>需 IB 帳戶與 TWS/Gateway。</td><td><span class='st blocked'>Blocked・需原版</span></td></tr>
+<tr><td>12</td><td><b>實盤 TradingNode</b></td><td>真資金下單，本頁絕不做。</td><td><span class='st blocked'>Blocked・需原版</span></td></tr>
+<tr><td>13</td><td><b>做市／高頻策略範例</b></td><td>需 Tick 級資料與原版引擎效能。</td><td><span class='st blocked'>Blocked・需原版</span></td></tr>
+<tr><td>14</td><td><b>回測設定組裝（BacktestEngineConfig）</b></td><td>本頁可組裝 Python 設定文字，不執行。</td><td><span class='st done'>已重現・可操作</span></td></tr>
+<tr><td>15</td><td><b>多策略／多商品同時運行</b></td><td>需原版引擎排程，本頁單策略單商品。</td><td><span class='st blocked'>Blocked・需原版</span></td></tr>
+<tr><td>16</td><td><b>報告與績效分析（tear sheet）</b></td><td>本頁輸出 KPI 子集，未產生完整報表。</td><td><span class='st subset'>子集重現</span></td></tr>
+<tr><td>17</td><td><b>Rust 核心與 Python 綁定效能</b></td><td>瀏覽器 JS 無法重現奈秒級效能，僅說明。</td><td><span class='st blocked'>Blocked・需原版</span></td></tr>
+</tbody></table></div>
+
+<h2>四、怎麼用原版（只給方向，本頁不執行）</h2>
+<div class="card"><p>想用真正的原版，請到官方 repo <a href="https://github.com/nautechsystems/nautilus_trader" target="_blank" rel="noopener">github.com/nautechsystems/nautilus_trader</a> 看 README 的安裝與文件連結，依官方說明在自己的環境安裝。涉及交易帳戶、金鑰、資金的功能，請先用模擬／紙上環境驗證，並自行評估風險與合規。</p>
+<p class="small">本展示站 slug：nautilus-trader-showcase｜單檔自包含 HTML｜無外部資源、無追蹤、無真實下單。</p></div>
+</div><script>
+function seededSeries(n,seed,base,vol,drift){let s=seed>>>0;const rnd=()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296;};let p=base;const out=[];for(let i=0;i<n;i++){const shock=(rnd()+rnd()+rnd()-1.5)/1.5;p*=Math.exp(drift+vol*shock+0.004*Math.sin(i/9));out.push(+p.toFixed(4));}return out;}
+function fmt(x,d=2){return Number(x).toLocaleString('zh-TW',{minimumFractionDigits:d,maximumFractionDigits:d});}
+function pct(x){return (x>=0?'+':'')+(x*100).toFixed(2)+'%';}
+function drawChart(id,seriesList){const c=document.getElementById(id);if(!c)return;const ctx=c.getContext('2d');const W=c.width=c.clientWidth*2,H=c.height=440;ctx.clearRect(0,0,W,H);let all=[];seriesList.forEach(s=>all=all.concat(s.data));let mn=Math.min(...all),mx=Math.max(...all);if(mn===mx){mn*=0.99;mx*=1.01;}const pad=(mx-mn)*0.08;mn-=pad;mx+=pad;ctx.strokeStyle='#263d5f';for(let i=0;i<5;i++){const y=30+(H-60)*i/4;ctx.beginPath();ctx.moveTo(50,y);ctx.lineTo(W-20,y);ctx.stroke();}
+seriesList.forEach(s=>{ctx.strokeStyle=s.color;ctx.lineWidth=3;ctx.beginPath();s.data.forEach((v,i)=>{const x=50+(W-80)*i/(s.data.length-1);const y=30+(H-60)*(1-(v-mn)/(mx-mn));i?ctx.lineTo(x,y):ctx.moveTo(x,y);});ctx.stroke();});
+ctx.fillStyle='#9db4d0';ctx.font='22px sans-serif';ctx.fillText(fmt(mx),2,34);ctx.fillText(fmt(mn),2,H-24);
+let lx=60;seriesList.forEach(s=>{ctx.fillStyle=s.color;ctx.fillRect(lx,8,26,6);ctx.fillStyle='#e8eef7';ctx.fillText(s.label,lx+32,20);lx+=190;});}
+function sma(a,w){return a.map((_,i)=>i<w-1?null:a.slice(i-w+1,i+1).reduce((x,y)=>x+y,0)/w);}
+function maxDD(eq){let peak=-Infinity,dd=0;eq.forEach(v=>{peak=Math.max(peak,v);dd=Math.min(dd,v/peak-1);});return dd;}
+function sharpe(rets){if(rets.length<2)return 0;const m=rets.reduce((a,b)=>a+b,0)/rets.length;const sd=Math.sqrt(rets.reduce((a,b)=>a+(b-m)**2,0)/(rets.length-1));return sd?m/sd*Math.sqrt(252):0;}
+
+
+function ema(a,w){const k=2/(w+1);const out=[];let e=a[0];a.forEach((v,i)=>{e=i===0?v:v*k+e*(1-k);out.push(e);});return out;}
+function runNaut(){
+ const fast=+document.getElementById('nFast').value,slow=+document.getElementById('nSlow').value,qty=+document.getElementById('nQty').value,cap=+document.getElementById('nCap').value,lag=+document.getElementById('nLag').value,feeBps=+document.getElementById('nFee').value/10000,seed=+document.getElementById('nSeed').value,venue=document.getElementById('nVenue').value,inst=document.getElementById('nInst').value;
+ if(fast>=slow){alert('快 EMA 必須小於慢 EMA');return;}
+ const prices=seededSeries(600,seed*57+3,67000,0.0022,0.00005);
+ const f=ema(prices,fast),s=ema(prices,slow);
+ let cash=cap,pos=0,equity=[],logs=[`[DataEngine] 載入 ${inst}.${venue} 模擬 Bar 資料 600 根`,`[RiskEngine] 風控啟動：單筆上限 ${qty}、僅紙上模擬`,`[ExecEngine] 撮合模型：延遲 ${lag} 根 Bar、手續費 ${document.getElementById('nFee').value} bps`];
+ let pending=[],oid=0,trades=0,wins=0,entryPx=0;
+ for(let t=0;t<prices.length;t++){
+   pending=pending.filter(p=>{if(p.at===t){const px=prices[t],fee=px*qty*feeBps;
+     if(p.side==='BUY'){cash-=px*qty+fee;pos+=qty;entryPx=px;logs.push(`[t=${t}] OrderFilled BUY ${qty} ${inst} @ ${fmt(px)} fee=${fmt(fee)}`);logs.push(`[t=${t}] PositionOpened LONG ${qty} @ ${fmt(px)}`);}
+     else{cash+=px*qty-fee;const pnl=(px-entryPx)*qty;if(pnl>0)wins++;trades++;pos-=qty;logs.push(`[t=${t}] OrderFilled SELL ${qty} ${inst} @ ${fmt(px)} fee=${fmt(fee)}`);logs.push(`[t=${t}] PositionClosed PnL=${fmt(pnl)} USDT（模擬）`);}
+     return false;}return true;});
+   if(t>slow){
+     if(f[t-1]<=s[t-1]&&f[t]>s[t]&&pos===0&&!pending.length){oid++;logs.push(`[t=${t}] OrderSubmitted #${oid} BUY ${qty} ${inst} MARKET（訊號：EMA 金叉）`);pending.push({at:Math.min(t+lag,prices.length-1),side:'BUY'});}
+     else if(f[t-1]>=s[t-1]&&f[t]<s[t]&&pos>0&&!pending.length){oid++;logs.push(`[t=${t}] OrderSubmitted #${oid} SELL ${qty} ${inst} MARKET（訊號：EMA 死叉）`);pending.push({at:Math.min(t+lag,prices.length-1),side:'SELL'});}
+   }
+   equity.push(cash+pos*prices[t]);
+ }
+ const rets=equity.slice(1).map((v,i)=>v/equity[i]-1);
+ document.getElementById('nKpi').innerHTML=`<div>期末權益<b>${fmt(equity[equity.length-1],0)}</b></div><div>總報酬<b>${pct(equity[equity.length-1]/cap-1)}</b></div><div>最大回撤<b>${pct(maxDD(equity))}</b></div><div>完整交易次數<b>${trades}</b></div><div>勝率<b>${trades?pct(wins/trades).replace('+',''):'—'}</b></div><div>未平倉<b>${pos} ${inst}</b></div>`;
+ drawChart('nChart',[{label:'權益曲線',data:equity,color:'#38bdf8'},{label:'價格（縮放）',data:prices.map(p=>p*cap/prices[0]),color:'#64748b'}]);
+ logs.push(`[Portfolio] 回測結束：權益 ${fmt(equity[equity.length-1],0)} USDT（紙上模擬，無真單）`);
+ document.getElementById('nLog').textContent=logs.join('\n');
+}
+function genNautCfg(){
+ const venue=document.getElementById('nVenue').value,inst=document.getElementById('nInst').value,fast=document.getElementById('nFast').value,slow=document.getElementById('nSlow').value,qty=document.getElementById('nQty').value,cap=document.getElementById('nCap').value;
+ document.getElementById('nCfg').textContent=
+`# Nautilus Trader 回測設定（依原版文件風格組裝，僅供閱讀，本頁不執行）
+from nautilus_trader.backtest.engine import BacktestEngine, BacktestEngineConfig
+from nautilus_trader.config import LoggingConfig
+from nautilus_trader.model.identifiers import Venue
+from nautilus_trader.model.objects import Money
+from nautilus_trader.model.currencies import USDT
+from nautilus_trader.model.enums import AccountType, OmsType
+
+engine = BacktestEngine(config=BacktestEngineConfig(
+    trader_id="BACKTESTER-001",
+    logging=LoggingConfig(log_level="INFO"),
+))
+engine.add_venue(
+    venue=Venue("${venue}"),
+    oms_type=OmsType.NETTING,
+    account_type=AccountType.MARGIN,
+    starting_balances=[Money(${cap}, USDT)],
+)
+# 商品：${inst}.${venue}（需先以 DataCatalog 載入歷史資料）
+# 策略：EMACross(fast=${fast}, slow=${slow}, trade_size=${qty})
+# engine.add_strategy(strategy); engine.run(); engine.dispose()
+# 實盤時改用 TradingNode + 對應場地 adapter，策略程式不變（需真帳戶，本頁不連）`;
+}
+runNaut();
+</script></body></html>
