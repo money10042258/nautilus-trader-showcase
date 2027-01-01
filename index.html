@@ -1,146 +1,362 @@
-<!DOCTYPE html>
-<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Nautilus Trader — 高效能事件驅動交易引擎 展示站（依原版文件重現）</title><style>
+<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Nautilus Trader — 高效能事件驅動交易引擎展示站</title><style>
 *{box-sizing:border-box}body{margin:0;font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;background:#0b1220;color:#e8eef7;line-height:1.65}
-a{color:#7dd3fc}.wrap{max-width:1080px;margin:0 auto;padding:20px 18px 60px}
+a{color:#7dd3fc}.wrap{max-width:1180px;margin:0 auto;padding:20px 18px 70px}
 .disclaimer{background:#451a03;border:1px solid #f59e0b;color:#fde68a;border-radius:12px;padding:14px 16px;font-weight:700;margin:14px 0}
 .hero{background:linear-gradient(135deg,#13294b,#0f3d3e);border:1px solid #2b4a73;border-radius:18px;padding:28px 24px}
-h1{margin:.1em 0;font-size:34px}h2{margin-top:34px;border-left:5px solid #38bdf8;padding-left:10px}h3{margin:18px 0 8px}
+h1{margin:.1em 0;font-size:34px}h2{margin-top:36px;border-left:5px solid #38bdf8;padding-left:10px}h3{margin:18px 0 8px}
 .sub{color:#bcd0e8}.badges span{display:inline-block;background:#1e3a5f;border:1px solid #3b82f6;border-radius:999px;padding:3px 12px;margin:4px 6px 4px 0;font-size:14px}
-.card{background:#111c30;border:1px solid #263d5f;border-radius:14px;padding:18px;margin:14px 0}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
-label{display:block;font-size:14px;color:#bcd0e8;margin-bottom:4px}
-input,select,textarea{width:100%;padding:10px;border-radius:9px;border:1px solid #35527a;background:#0b1628;color:#fff;font-size:15px}
-button{background:#0284c7;color:#fff;border:0;border-radius:10px;padding:11px 20px;font-size:16px;font-weight:700;cursor:pointer;margin:10px 8px 10px 0}
-button:hover{background:#0369a1}button.ghost{background:#1e3a5f}
-table{width:100%;border-collapse:collapse;font-size:14px}th,td{border-bottom:1px solid #263d5f;padding:8px;text-align:left;vertical-align:top}
-th{color:#93c5fd}.st{display:inline-block;border-radius:999px;padding:1px 10px;font-size:12px;font-weight:700;white-space:nowrap}
-.done{background:#14532d;color:#86efac}.subset{background:#713f12;color:#fde68a}.mock{background:#4c1d95;color:#c4b5fd}.blocked{background:#7f1d1d;color:#fca5a5}
-pre{background:#020617;border:1px solid #1e3a5f;border-radius:10px;padding:14px;overflow:auto;white-space:pre-wrap;word-break:break-word;font-size:13px}
-.kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:12px 0}
-.kpi div{background:#0b1628;border:1px solid #263d5f;border-radius:10px;padding:12px}.kpi b{font-size:20px;display:block;color:#7dd3fc}
-canvas{width:100%;height:220px;background:#020617;border:1px solid #263d5f;border-radius:10px}
-.small{font-size:13px;color:#9db4d0}.warn{color:#fca5a5;font-weight:700}.ok{color:#86efac}
-.log{max-height:240px;overflow:auto}
-@media(max-width:640px){h1{font-size:26px}table{font-size:13px}}
-</style></head><body><div class="wrap">
-<div class="disclaimer">⚠️ 誠實標示：本頁是依原版公開文件／README 規格重現的教學展示站，<u>不是原版軟體</u>，未安裝、未執行原版程式。不連真帳戶、不下真單；所有行情與成交皆為紙上模擬（Mock）資料，計算邏輯在本頁 JavaScript 真實運算。投資有風險，本頁不構成投資建議。</div>
-<header class="hero"><h1>Nautilus Trader — 高效能事件驅動交易引擎</h1><p class="sub">Rust 核心＋Python 介面：回測與實盤同一份策略程式，事件驅動到奈秒級時間戳。</p>
-<div class="badges"><span>⭐ GitHub 約 20,000+ 星（2026-12-30 存檔 ledger 記錄）</span><span>原版 repo：<a href="https://github.com/nautechsystems/nautilus_trader" target="_blank" rel="noopener">github.com/nautechsystems/nautilus_trader</a></span><span>共 17 項：已重現可操作 3、子集 5、Mock 2、Blocked 7</span></div>
-<p>Nautilus Trader 是高效能的開源演算法交易平台，核心用 Rust 寫、策略用 Python 寫，強調回測與實盤行為一致：同一套事件驅動引擎、訂單與持倉模型，換場地 adapter 就能從回測切到實盤。本頁重現事件驅動回測迴圈與設定格式；真場地連線一律 Blocked。</p></header>
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:16px;margin:16px 0}
+.card{background:#111c30;border:1px solid #263d5f;border-radius:16px;padding:18px}
+label{display:block;margin:10px 0 4px;color:#c2d4e6;font-size:14px}
+input,select,textarea{width:100%;padding:9px;border-radius:9px;border:1px solid #3d5a78;background:#0f1c2a;color:#fff;font-size:15px}
+button{padding:10px 14px;border-radius:10px;border:0;background:#0284c7;color:#fff;cursor:pointer;font-weight:700;margin:8px 6px 4px 0;font-size:15px}
+button:hover{background:#0369a1}button.alt{background:#334155}button.alt:hover{background:#475569}button.good{background:#059669}button.warn{background:#b45309}
+.out{background:#0a1626;border:1px solid #1e3a5f;border-radius:10px;padding:12px;margin-top:12px;white-space:pre-wrap;word-break:break-word;font-size:14px;min-height:40px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:14px 0}
+.kpi{background:#0f2138;border:1px solid #2b4a73;border-radius:14px;padding:14px;text-align:center}.kpi b{font-size:24px;display:block;color:#7dd3fc}.kpi span{color:#a9c2dd;font-size:13px}
+table{width:100%;border-collapse:collapse;margin:10px 0;font-size:14px}th,td{border:1px solid #263d5f;padding:7px 9px;text-align:right}th{background:#16283f;text-align:center}td:first-child,th:first-child{text-align:left}
+.pos{color:#4ade80}.neg{color:#f87171}.muted{color:#94a9c4;font-size:14px}
+pre{background:#0a1626;border:1px solid #1e3a5f;border-radius:12px;padding:14px;overflow:auto;font-size:13px;line-height:1.55}
+canvas{width:100%;height:220px;background:#0a1626;border:1px solid #1e3a5f;border-radius:12px;margin-top:10px}
+.nav{position:sticky;top:0;background:#0b1220ee;padding:8px 0;z-index:5;border-bottom:1px solid #263d5f}
+.step{display:flex;gap:12px;margin:10px 0}.step i{flex:0 0 34px;height:34px;border-radius:50%;background:#0284c7;color:#fff;display:flex;align-items:center;justify-content:center;font-style:normal;font-weight:800}
+.tag{display:inline-block;padding:1px 9px;border-radius:999px;font-size:12px;font-weight:700}.done{background:#064e3b;color:#6ee7b7}.subset{background:#1e3a5f;color:#93c5fd}.mock{background:#713f12;color:#fde68a}.blocked{background:#7f1d1d;color:#fca5a5}
+details{background:#111c30;border:1px solid #263d5f;border-radius:12px;padding:12px 16px;margin:10px 0}summary{cursor:pointer;font-weight:700}
+.bar{height:14px;background:#1e293b;border-radius:7px;overflow:hidden;margin:4px 0 10px}.bar i{display:block;height:100%;background:linear-gradient(90deg,#0284c7,#34d399)}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}@media(max-width:640px){.row{grid-template-columns:1fr}h1{font-size:26px}}
+</style></head>
+<body><div class="wrap">
+<div class="hero"><h1>Nautilus Trader — 高效能事件驅動交易引擎展示站</h1><p class="sub">事件驅動回測真運算：逐根 Bar 事件、EMA 策略、延遲與撮合、風控檢查、事件日誌，參數改了全重算。</p><div class="badges"><span>事件驅動</span><span>Rust 核心概念</span><span>回測=實盤同程式碼</span><span>紙上模擬</span></div></div>
+<div class="disclaimer">⚠️ 誠實標示：本站依原專案公開文件／README 規格重現核心迴圈供學習展示，<u>不是原版軟體</u>，與原專案無隸屬關係。金融功能一律紙上模擬：不下真單、不用真金鑰、不連真帳戶；行情為種子隨機合成資料，績效不代表未來。mock／子集／受限項目在文末覆蓋清單逐項標明。</div>
+<div class="nav"><button onclick="scrollToId('concept')">① 概念</button><button onclick="scrollToId('lab')">② 動手實驗室</button><button onclick="scrollToId('coverage')">③ 覆蓋清單</button><button onclick="scrollToId('glossary')">④ 名詞與問答</button></div>
+<h2 id="concept">① 先搞懂：這是什麼、核心迴圈長怎樣</h2><p>Nautilus Trader 是以 Rust 核心＋Python 策略層打造的高效能交易平台，主打「回測與實盤同一套程式碼」：策略訂閱行情事件、送出委託，引擎負責撮合、風控、部位與帳戶管理。它的架構分 DataEngine（行情）、ExecutionEngine（委託執行）、RiskEngine（風控）、Portfolio（部位損益），訊息匯流排（MessageBus）串起所有元件。</p>
+<p>本站重現核心迴圈：合成 Bar 序列逐根以事件送入 → 策略 EMA 交叉產生訊號 → 風控檢查（單筆上限、最大部位）→ 委託經延遲後以滑價撮合 → 部位/損益更新 → 事件日誌逐條記錄。你可以調延遲（幾根 Bar 後才成交）親眼看「訊號好但執行慢」如何侵蝕績效，這正是事件驅動引擎要解決的問題。</p>
+<p><b>怎麼玩：</b>先跑延遲 0，再把延遲拉到 3 根 Bar 比較；把風控單筆上限調小看拒單事件；最後掃描 EMA 參數並看事件日誌理解每一步發生什麼。</p>
+<h3>核心迴圈（照原版文件的工作流程）</h3><div class="step"><i>1</i><div><b>行情事件</b>：DataEngine 推送 Bar/Tick 事件到 MessageBus。</div></div><div class="step"><i>2</i><div><b>策略反應</b>：Strategy.on_bar 更新指標、判斷訊號、送出 Order。</div></div><div class="step"><i>3</i><div><b>風控檢查</b>：RiskEngine 驗證數量、價格、部位上限，不合格直接拒單並記錄。</div></div><div class="step"><i>4</i><div><b>執行撮合</b>：ExecutionEngine 模擬延遲與滑價，回報 OrderFilled 事件。</div></div><div class="step"><i>5</i><div><b>部位更新</b>：Portfolio 依成交更新持倉、已實現/未實現損益。</div></div>
+<h2 id="lab">② 動手實驗室（每個輸入改了，結果真的跟著重算）</h2>
 
-<h2>一、白話說它是什麼</h2><div class="grid"><div class='card'><h3>回測=實盤同一程式</h3><p>策略只跟事件打交道，不分回測或實盤，減少上線行為落差。</p></div><div class='card'><h3>Rust 核心效能</h3><p>撮合、資料、風控核心是 Rust，適合高頻與大量回測。</p></div><div class='card'><h3>事件驅動全紀錄</h3><p>訂單提交、成交、持倉開平都是事件，可重播、可稽核。</p></div><div class='card'><h3>多場地 Adapter</h3><p>Binance、Bybit、OKX、IB 等場地各自 adapter，介面統一。</p></div></div>
-
-<h2>二、核心迴圈：親手操作（真計算）</h2>
-
-<div class="card"><h3>事件驅動回測模擬器（EMA 交叉、真計算）</h3>
-<p class="small">白話：Nautilus Trader 的賣點是「回測與實盤用同一份策略程式」，靠事件驅動引擎把行情、訂單、成交、持倉都變成事件。下面用模擬分鐘級價格序列真跑 EMA 交叉策略，含延遲與手續費，並輸出它風格的事件日誌（OrderSubmitted → OrderFilled → PositionOpened…）。紙上模擬，不連任何場地。</p>
+<div class="kpis"><div class="kpi"><b id="n_ret">–</b><span>總報酬</span></div><div class="kpi"><b id="n_dd">–</b><span>最大回撤</span></div><div class="kpi"><b id="n_fills">–</b><span>成交筆數</span></div><div class="kpi"><b id="n_rejects">–</b><span>風控拒單</span></div><div class="kpi"><b id="n_sharpe">–</b><span>夏普</span></div></div>
 <div class="grid">
-<div><label>場地 Venue</label><select id="nVenue"><option>BINANCE</option><option>INTERACTIVE_BROKERS</option><option>BYBIT</option><option>OKX</option><option>SIM</option></select></div>
-<div><label>商品 Instrument</label><input id="nInst" value="BTCUSDT-PERP"></div>
-<div><label>快 EMA 週期</label><input id="nFast" type="number" value="10" min="2" max="100"></div>
-<div><label>慢 EMA 週期</label><input id="nSlow" type="number" value="30" min="3" max="200"></div>
-<div><label>下單數量</label><input id="nQty" type="number" value="0.5" step="0.1" min="0.01"></div>
-<div><label>起始資金（USDT）</label><input id="nCap" type="number" value="100000" step="1000"></div>
-<div><label>成交延遲（根 Bar）</label><input id="nLag" type="number" value="1" min="0" max="10"></div>
-<div><label>手續費（bps）</label><input id="nFee" type="number" value="4" min="0" step="0.5"></div>
-<div><label>種子</label><input id="nSeed" type="number" value="99"></div>
+<div class="card"><h3>實驗 A：策略與執行參數</h3>
+<div class="row"><div><label>EMA 快線</label><input id="n_fast" type="number" value="10" min="2" max="60"></div>
+<div><label>EMA 慢線</label><input id="n_slow" type="number" value="30" min="3" max="120"></div></div>
+<div class="row"><div><label>執行延遲（Bar 數）</label><input id="n_lat" type="number" value="1" min="0" max="10"></div>
+<div><label>滑價（%）</label><input id="n_slip" type="number" value="0.05" step="0.05" min="0"></div></div>
+<div class="row"><div><label>每筆下單股數</label><input id="n_qty" type="number" value="100" step="50" min="10"></div>
+<div><label>風控單筆上限股數</label><input id="n_maxqty" type="number" value="500" step="50" min="10"></div></div>
+<button class="good" onclick="nautRun()">▶ 執行事件回測</button>
+<button onclick="nautPreset('fast')">預設：低延遲</button><button onclick="nautPreset('slow')">預設：高延遲</button>
+<div class="out" id="n_outA"></div></div>
+<div class="card"><h3>實驗 B：行情與資金</h3>
+<label>資料種子</label><input id="n_seed" type="number" value="21">
+<div class="row"><div><label>趨勢（%/日）</label><input id="n_drift" type="number" value="0.06" step="0.02"></div>
+<div><label>波動（%）</label><input id="n_vol" type="number" value="1.8" step="0.2" min="0.2"></div></div>
+<div class="row"><div><label>Bar 數</label><input id="n_days" type="number" value="600" min="150" max="1200"></div>
+<div><label>初始資金</label><input id="n_cap" type="number" value="1000000" step="100000"></div></div>
+<button onclick="nautRun()">套用重跑</button><button class="alt" onclick="nautSweepLat()">掃描延遲 0..5</button>
+<button class="alt" onclick="nautExport()">匯出事件日誌 CSV</button>
+<div class="out" id="n_outB"></div></div>
 </div>
-<button onclick="runNaut()">▶ 跑事件驅動回測（紙上模擬）</button>
-<button class="ghost" onclick="genNautCfg()">產生 BacktestEngine 設定（組裝文字）</button>
-<div class="kpi" id="nKpi"></div><canvas id="nChart"></canvas>
-<h3>事件日誌（依原版事件命名風格）</h3><pre id="nLog" class="log"></pre>
-<h3>設定組裝</h3><pre id="nCfg">按「產生設定」組裝原版 Python 設定文字（不執行）。</pre></div>
+<canvas id="n_chart"></canvas>
+<div class="card"><h3>事件日誌（MessageBus 概念：每條事件都留痕）</h3>
+<button class="alt" onclick="nautLogFilter('all')">全部</button><button class="alt" onclick="nautLogFilter('FILL')">只看成交</button>
+<button class="alt" onclick="nautLogFilter('REJECT')">只看拒單</button><button class="alt" onclick="nautLogFilter('SIGNAL')">只看訊號</button>
+<div id="n_log" style="max-height:320px;overflow:auto"></div></div>
+<div class="card"><h3>小測驗：為什麼回測與實盤要用同一套程式碼？</h3>
+<button onclick="quiz(this,false,'速度是 Rust 核心的事，與同程式碼無關。')">跑得比較快</button>
+<button onclick="quiz(this,true,'避免回測邏輯與實盤邏輯不一致，減少「回測賺、實盤虧」的落差來源。')">消除邏輯不一致</button>
+<button onclick="quiz(this,false,'那是風控模組的職責。')">自動停損</button>
+<div class="out"></div></div>
 
 
-<h2>三、覆蓋清單（照原版公開文件／README 規格盤點編號）</h2>
-<p class="small">共 17 項：已重現可操作 3、子集 5、Mock 2、Blocked 7。分級定義：<span class="st done">已重現・可操作</span> 本頁可真的輸入並算出結果；<span class="st subset">子集重現</span> 只做代表性一部分；<span class="st mock">Mock 模擬</span> 用假資料演流程；<span class="st blocked">Blocked・需原版</span> 需要原版軟體、真帳戶、真資料或金鑰，本頁不做。</p>
-<div class="card" style="overflow:auto"><table><thead><tr><th>#</th><th>規格項目</th><th>白話說明／本頁做到哪</th><th>狀態</th></tr></thead><tbody>
-<tr><td>01</td><td><b>BacktestEngine 回測引擎</b></td><td>本頁真跑事件驅動式模擬：訊號→延遲→成交→持倉。</td><td><span class='st done'>已重現・可操作</span></td></tr>
-<tr><td>02</td><td><b>EMA 交叉範例策略</b></td><td>本頁真算快慢 EMA 交叉進出場。</td><td><span class='st done'>已重現・可操作</span></td></tr>
-<tr><td>03</td><td><b>事件模型（OrderSubmitted/Filled/PositionOpened…）</b></td><td>日誌依原版事件命名呈現。</td><td><span class='st mock'>Mock 模擬</span></td></tr>
-<tr><td>04</td><td><b>撮合與延遲模型（FillModel/LatencyModel）</b></td><td>本頁以固定延遲 Bar 數＋bps 手續費子集模擬。</td><td><span class='st subset'>子集重現</span></td></tr>
-<tr><td>05</td><td><b>風控引擎 RiskEngine</b></td><td>本頁日誌 Mock 啟動訊息，未做完整規則。</td><td><span class='st mock'>Mock 模擬</span></td></tr>
-<tr><td>06</td><td><b>組合 Portfolio 與損益計算</b></td><td>本頁真算權益、回撤、勝率子集指標。</td><td><span class='st subset'>子集重現</span></td></tr>
-<tr><td>07</td><td><b>資料目錄 DataCatalog（Parquet）</b></td><td>歷史資料存取需原版與資料檔。</td><td><span class='st blocked'>Blocked・需原版</span></td></tr>
-<tr><td>08</td><td><b>Bar 聚合與指標（EMA 等）</b></td><td>本頁真算 EMA；Tick→Bar 聚合未做。</td><td><span class='st subset'>子集重現</span></td></tr>
-<tr><td>09</td><td><b>訂單類型（市價/限價/停損/OCO 等）</b></td><td>本頁只做市價單子集。</td><td><span class='st subset'>子集重現</span></td></tr>
-<tr><td>10</td><td><b>場地 Adapter：Binance/Bybit/OKX</b></td><td>需真帳戶金鑰與連線，本頁不連。</td><td><span class='st blocked'>Blocked・需原版</span></td></tr>
-<tr><td>11</td><td><b>場地 Adapter：Interactive Brokers</b></td><td>需 IB 帳戶與 TWS/Gateway。</td><td><span class='st blocked'>Blocked・需原版</span></td></tr>
-<tr><td>12</td><td><b>實盤 TradingNode</b></td><td>真資金下單，本頁絕不做。</td><td><span class='st blocked'>Blocked・需原版</span></td></tr>
-<tr><td>13</td><td><b>做市／高頻策略範例</b></td><td>需 Tick 級資料與原版引擎效能。</td><td><span class='st blocked'>Blocked・需原版</span></td></tr>
-<tr><td>14</td><td><b>回測設定組裝（BacktestEngineConfig）</b></td><td>本頁可組裝 Python 設定文字，不執行。</td><td><span class='st done'>已重現・可操作</span></td></tr>
-<tr><td>15</td><td><b>多策略／多商品同時運行</b></td><td>需原版引擎排程，本頁單策略單商品。</td><td><span class='st blocked'>Blocked・需原版</span></td></tr>
-<tr><td>16</td><td><b>報告與績效分析（tear sheet）</b></td><td>本頁輸出 KPI 子集，未產生完整報表。</td><td><span class='st subset'>子集重現</span></td></tr>
-<tr><td>17</td><td><b>Rust 核心與 Python 綁定效能</b></td><td>瀏覽器 JS 無法重現奈秒級效能，僅說明。</td><td><span class='st blocked'>Blocked・需原版</span></td></tr>
-</tbody></table></div>
+<h2>深入：引擎元件與訊息流</h2>
+<table><tr><th>元件</th><th>原版職責</th><th>本站對應</th></tr>
+<tr><td>MessageBus</td><td>事件/指令/請求三類訊息的匯流排</td><td>事件日誌陣列</td></tr>
+<tr><td>DataEngine</td><td>訂閱與分發行情、Bar 合成</td><td>合成價格逐根推送</td></tr>
+<tr><td>RiskEngine</td><td>下單前檢查、部位上限、價格偏離</td><td>單筆上限/資金檢查</td></tr>
+<tr><td>ExecutionEngine</td><td>委託生命週期、成交回報</td><td>延遲佇列＋滑價撮合</td></tr>
+<tr><td>Portfolio</td><td>部位、保證金、損益彙總</td><td>現金/持倉/已實現損益</td></tr>
+<tr><td>Cache</td><td>行情與訂單狀態快取</td><td>EMA 序列與 pending 佇列</td></tr></table>
+<div class="grid">
+<div class="card"><h3>實驗 C：部位上限與加碼規則</h3>
+<p class="muted">金叉時分批加碼到上限，死叉全出。比較一次買滿 vs 分批加碼的回撤與報酬。</p>
+<div class="row"><div><label>最大部位股數</label><input id="n_maxpos" type="number" value="400" step="100"></div>
+<div><label>每次加碼股數</label><input id="n_step" type="number" value="100" step="50"></div></div>
+<button onclick="nautScale()">比較加碼方式</button><button class="alt" onclick="nautScaleSweep()">掃描加碼步長</button>
+<div class="out" id="n_outC"></div></div>
+<div class="card"><h3>實驗 D：停損/停利事件</h3>
+<p class="muted">持倉後價格跌破停損或漲破停利即送出平倉事件。調百分比看交易次數與績效變化。</p>
+<div class="row"><div><label>停損（%）</label><input id="n_sl" type="number" value="6" step="1" min="0"></div>
+<div><label>停利（%）</label><input id="n_tp" type="number" value="15" step="1" min="0"></div></div>
+<button onclick="nautSLTP()">比較有無停損停利</button><button class="alt" onclick="nautSLTPSweep()">掃描停損 2%..12%</button>
+<div class="out" id="n_outD"></div></div>
+</div>
+<canvas id="n_chart2"></canvas>
+<h3>手算範例：延遲成本</h3>
+<p>金叉訊號在價格 100 出現，延遲 2 根 Bar 後價格已漲到 101.5 才成交，滑價 0.05% 後成本 101.55。之後漲到 108 賣出，報酬 6.35% 而非無延遲的 8%。單筆差 1.65%，一年 30 筆就是巨大的複利差距——實驗 B 掃描延遲看的正是這件事。</p>
+<h3>除錯手冊</h3>
+<details><summary>策略沒下單</summary><p>依序查：資料有沒有進來（訂閱成功？）、指標暖機夠不夠、風控是否全拒（看 REJECT 日誌）、部位是否已達上限。</p></details>
+<details><summary>回測與實盤訊號不一致</summary><p>常見：Bar 合成時區不同、未完成 Bar 被用來算指標、資料供應商價格差異。先對齊資料再談策略。</p></details>
+<details><summary>拒單很多</summary><p>單筆上限、最小下單量、價格精度、保證金不足。日誌的 REJECT 原因逐條看，不要把風控關掉硬上。</p></details>
+<details><summary>績效太好不敢信</summary><p>查延遲是否設 0、滑價是否 0、是否用到未來資料。把三者調到悲觀值還能賺，才值得進模擬盤。</p></details>
 
-<h2>四、怎麼用原版（只給方向，本頁不執行）</h2>
-<div class="card"><p>想用真正的原版，請到官方 repo <a href="https://github.com/nautechsystems/nautilus_trader" target="_blank" rel="noopener">github.com/nautechsystems/nautilus_trader</a> 看 README 的安裝與文件連結，依官方說明在自己的環境安裝。涉及交易帳戶、金鑰、資金的功能，請先用模擬／紙上環境驗證，並自行評估風險與合規。</p>
-<p class="small">本展示站 slug：nautilus-trader-showcase｜單檔自包含 HTML｜無外部資源、無追蹤、無真實下單。</p></div>
+
+<h2>完整演練：策略上線前檢查清單</h2>
+<div class="step"><i>1</i><div><b>資料對齊</b>：回測資料與實盤同一來源、同一時區、同一 Bar 合成規則。</div></div>
+<div class="step"><i>2</i><div><b>悲觀執行假設</b>：延遲至少 1 根、滑價用歷史最差分位數，而非平均。</div></div>
+<div class="step"><i>3</i><div><b>風控先行</b>：單筆上限、總部位上限、單日虧損熔斷，全部在 RiskEngine 層而非策略內自律。</div></div>
+<div class="step"><i>4</i><div><b>日誌與重播</b>：每條事件留痕，出事能重播定位；實驗的事件日誌就是縮小版。</div></div>
+<div class="step"><i>5</i><div><b>模擬盤平行跑</b>：回測訊號與模擬盤訊號逐筆對照，差異先修再談實盤。</div></div>
+<div class="step"><i>6</i><div><b>小資金實盤</b>：用最小部位驗證成交品質（實際滑價 vs 假設），再逐步放大。</div></div>
+<div class="grid">
+<div class="card"><h3>實驗 E：單日虧損熔斷</h3>
+<p class="muted">當日虧損達上限就停止交易。比較有無熔斷在崩盤行情的差異。</p>
+<label>單日虧損上限（%）</label><input id="n_daily" type="number" value="3" step="0.5" min="0">
+<button onclick="nautCircuit()">比較熔斷效果</button><button class="alt" onclick="nautCircuitCrash()">崩盤行情測試</button>
+<div class="out" id="n_outE"></div></div>
+<div class="card"><h3>實驗 F：訊號品質分析（勝率×盈虧比）</h3>
+<p class="muted">從事件日誌配對買賣成交，算勝率、平均獲利/虧損、期望值。</p>
+<button onclick="nautSignalStats()">分析成交配對</button><button class="alt" onclick="nautExpectancy()">期望值敏感度</button>
+<div class="out" id="n_outF"></div></div>
+</div>
+<canvas id="n_chart3"></canvas>
+<h3>名詞補充</h3>
+<details><summary>什麼是訂單生命週期</summary><p>送出→接受→部分成交→完全成交/取消/拒絕，每個狀態變化都是事件。策略必須處理部分成交，不能假設全有全無。</p></details>
+<details><summary>為什麼核心用 Rust</summary><p>延遲與確定性：無 GC 停頓、記憶體安全。高頻場景微秒必爭，Python 只寫策略邏輯、重活交給 Rust。</p></details>
+<details><summary>回測的「時間旅行」錯誤</summary><p>用當根 Bar 收盤價產生訊號又用同價成交，等於偷看收盤。延遲至少 1 根就是防這個。</p></details>
+
+
+<h2>效能與確定性：為什麼要用事件驅動</h2>
+<p>傳統向量化回測（pandas 一次算完整段）快但容易偷看未來，且無法模擬部分成交、拒單、延遲。事件驅動逐條處理，慢一點但行為與實盤一致。Nautilus 用 Rust 核心把事件處理做到微秒級，讓「真實」與「快速」兼得。判斷一個回測框架可不可信，就看它能不能回答：這筆單何時送出、何時成交、為什麼被拒——本站事件日誌示範的正是這種可追溯性。</p>
+<div class="grid">
+<div class="card"><h3>實驗 G：多策略組合（兩組 EMA 參數）</h3>
+<p class="muted">同時跑快慢兩組參數、各半資金，看組合淨值是否比單一策略平滑（相關性分散）。</p>
+<button onclick="nautCombo()">比較單一 vs 組合</button><button class="alt" onclick="nautComboCorr()">算兩策略相關性</button>
+<div class="out" id="n_outG"></div></div>
+<div class="card"><h3>實驗 H：回撤修復時間</h3>
+<p class="muted">從高點跌下後多久爬回來——修復期越長，心理與資金壓力越大。</p>
+<button onclick="nautRecovery()">分析回撤修復</button>
+<div class="out" id="n_outH"></div></div>
+</div>
+<canvas id="n_chart4"></canvas>
+
+
+<h2>與其他框架的定位差異</h2>
+<table><tr><th>框架</th><th>定位</th><th>適合</th></tr>
+<tr><td>Nautilus Trader</td><td>Rust 核心事件驅動、回測實盤同碼</td><td>中高頻、重視執行真實性</td></tr>
+<tr><td>vn.py</td><td>Python 事件驅動、介面豐富</td><td>期貨/CTA、快速接介面</td></tr>
+<tr><td>Qlib</td><td>AI 因子與模型流水線</td><td>截面選股、機器學習研究</td></tr>
+<tr><td>Backtrader</td><td>Python 向量化/事件混合</td><td>入門回測教學</td></tr></table>
+<p>選框架先看你的瓶頸：研究因子選 Qlib、接期貨介面選 vn.py、執行品質與延遲敏感選 Nautilus。本站四站都有展示，可對照核心迴圈差異。</p>
+<div class="grid">
+<div class="card"><h3>實驗 I：委託類型比較（市價 vs 限價）</h3>
+<p class="muted">限價單掛在訊號價下方 X% 等回檔成交：成交價更好，但可能錯過行情。模擬比較。</p>
+<label>限價折價（%）</label><input id="n_limdisc" type="number" value="0.5" step="0.25" min="0">
+<button onclick="nautLimit()">比較市價 vs 限價</button><button class="alt" onclick="nautLimitSweep()">掃描折價</button>
+<div class="out" id="n_outI"></div></div>
+<div class="card"><h3>實驗 J：資金曲線平滑度（Ulcer Index）</h3>
+<p class="muted">Ulcer Index 同時衡量回撤深度與持續時間，比最大回撤更貼近持有壓力。</p>
+<button onclick="nautUlcer()">計算 Ulcer Index</button>
+<div class="out" id="n_outJ"></div></div>
+</div>
+
+
+<div class="grid"><div class="card"><h3>實驗 K：委託簿佇列位置模擬</h3>
+<p class="muted">限價單排隊：前方量越大、成交機率越低。輸入前方量與市場成交量估成交機率與等待。</p>
+<div class="row"><div><label>前方排隊量（股）</label><input id="n_queue" type="number" value="5000" step="1000"></div>
+<div><label>每分鐘成交量（股）</label><input id="n_mktvol" type="number" value="2000" step="500"></div></div>
+<button onclick="nautQueue()">估算成交等待</button>
+<div class="out" id="n_outK"></div></div>
+<div class="card"><h3>實驗 L：跳空風險壓力測試</h3>
+<p class="muted">持倉隔夜跳空 -5%/-10%/-15% 時淨值傷害，檢查部位是否過大。</p>
+<button onclick="nautGap()">壓力測試</button>
+<div class="out" id="n_outL"></div></div></div>
+
+<h2 id="coverage">③ 覆蓋清單（對照原版文件逐項交代）</h2>
+<p class="muted">已重現 4 項、子集 2 項，其餘為模擬或受平台／金鑰限制。寧可標清楚，也不假裝全做完。</p>
+<table><tr><th>原版功能</th><th>狀態</th><th>本站做到哪裡</th></tr><tr><td>事件驅動引擎/MessageBus</td><td><span class="tag done">已重現</span></td><td style="text-align:left">逐 Bar 事件、訊號/成交/拒單日誌真記錄</td></tr><tr><td>策略 EMA 交叉</td><td><span class="tag done">已重現</span></td><td style="text-align:left">快慢 EMA、進出場真運算</td></tr><tr><td>執行延遲與滑價模擬</td><td><span class="tag done">已重現</span></td><td style="text-align:left">延遲 Bar 數與滑價可調並掃描</td></tr><tr><td>RiskEngine 風控</td><td><span class="tag subset">子集</span></td><td style="text-align:left">單筆上限與資金檢查</td></tr><tr><td>Portfolio 部位損益</td><td><span class="tag done">已重現</span></td><td style="text-align:left">持倉/均價/已實現損益更新</td></tr><tr><td>Tick 級撮合/訂單簿佇列</td><td><span class="tag subset">子集</span></td><td style="text-align:left">以 Bar 級延遲近似</td></tr><tr><td>實盤介面（幣安/IB 等）</td><td><span class="tag blocked">受限</span></td><td style="text-align:left">紙上模擬，不連真帳戶</td></tr><tr><td>Rust 高效能核心</td><td><span class="tag mock">模擬/mock</span></td><td style="text-align:left">瀏覽器 JS 重現邏輯，非原版效能</td></tr></table>
+<h2 id="glossary">④ 名詞小抄與常見問題</h2><details><summary>事件驅動</summary><p>系統不主動輪詢，而是行情/回報事件到達才反應。好處是回測與實盤流程一致、延遲低。</p></details><details><summary>訊號半衰期</summary><p>訊號預測力隨時間衰減的速度。半衰期越短，執行延遲傷害越大。</p></details><details><summary>拒單（Reject）</summary><p>風控或交易所拒絕委託。好的系統把拒單當正常事件記錄，而非當機。</p></details><details><summary>Bar 與 Tick</summary><p>Tick 是每筆成交/報價，Bar 是彙總的 OHLC。Tick 級回測更真實但資料量大百倍。</p></details><details><summary>延遲 0 的回測可信嗎？</summary><p>不可信，至少要假設 1 根 Bar 或實際網路延遲。延遲 0 等於用收盤價成交在訊號產生瞬間，實盤做不到。</p></details><details><summary>為什麼日誌這麼重要？</summary><p>出事時能重播每一條事件找原因。沒有日誌的策略，虧錢都不知道哪一步錯。</p></details>
+<p class="muted">原專案版權歸原作者所有；本站為學習展示重現。所有計算都在你的瀏覽器本機完成，不上傳任何資料。</p>
 </div><script>
-function seededSeries(n,seed,base,vol,drift){let s=seed>>>0;const rnd=()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296;};let p=base;const out=[];for(let i=0;i<n;i++){const shock=(rnd()+rnd()+rnd()-1.5)/1.5;p*=Math.exp(drift+vol*shock+0.004*Math.sin(i/9));out.push(+p.toFixed(4));}return out;}
-function fmt(x,d=2){return Number(x).toLocaleString('zh-TW',{minimumFractionDigits:d,maximumFractionDigits:d});}
-function pct(x){return (x>=0?'+':'')+(x*100).toFixed(2)+'%';}
-function drawChart(id,seriesList){const c=document.getElementById(id);if(!c)return;const ctx=c.getContext('2d');const W=c.width=c.clientWidth*2,H=c.height=440;ctx.clearRect(0,0,W,H);let all=[];seriesList.forEach(s=>all=all.concat(s.data));let mn=Math.min(...all),mx=Math.max(...all);if(mn===mx){mn*=0.99;mx*=1.01;}const pad=(mx-mn)*0.08;mn-=pad;mx+=pad;ctx.strokeStyle='#263d5f';for(let i=0;i<5;i++){const y=30+(H-60)*i/4;ctx.beginPath();ctx.moveTo(50,y);ctx.lineTo(W-20,y);ctx.stroke();}
-seriesList.forEach(s=>{ctx.strokeStyle=s.color;ctx.lineWidth=3;ctx.beginPath();s.data.forEach((v,i)=>{const x=50+(W-80)*i/(s.data.length-1);const y=30+(H-60)*(1-(v-mn)/(mx-mn));i?ctx.lineTo(x,y):ctx.moveTo(x,y);});ctx.stroke();});
-ctx.fillStyle='#9db4d0';ctx.font='22px sans-serif';ctx.fillText(fmt(mx),2,34);ctx.fillText(fmt(mn),2,H-24);
-let lx=60;seriesList.forEach(s=>{ctx.fillStyle=s.color;ctx.fillRect(lx,8,26,6);ctx.fillStyle='#e8eef7';ctx.fillText(s.label,lx+32,20);lx+=190;});}
-function sma(a,w){return a.map((_,i)=>i<w-1?null:a.slice(i-w+1,i+1).reduce((x,y)=>x+y,0)/w);}
-function maxDD(eq){let peak=-Infinity,dd=0;eq.forEach(v=>{peak=Math.max(peak,v);dd=Math.min(dd,v/peak-1);});return dd;}
-function sharpe(rets){if(rets.length<2)return 0;const m=rets.reduce((a,b)=>a+b,0)/rets.length;const sd=Math.sqrt(rets.reduce((a,b)=>a+(b-m)**2,0)/(rets.length-1));return sd?m/sd*Math.sqrt(252):0;}
+const $=id=>document.getElementById(id);
+function rng(seed){let s=seed>>>0||1;return()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296}}
+function gauss(r){let u=0,v=0;while(!u)u=r();while(!v)v=r();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)}
+const fmt=(n,d=2)=>Number(n).toLocaleString('zh-TW',{minimumFractionDigits:d,maximumFractionDigits:d});
+const pct=(n,d=2)=>(n*100).toFixed(d)+'%';
+const cls=n=>n>=0?'pos':'neg';
+function mean(a){return a.reduce((x,y)=>x+y,0)/Math.max(1,a.length)}
+function stdev(a){const m=mean(a);return Math.sqrt(mean(a.map(x=>(x-m)**2)))}
+function maxDD(eq){let peak=-1e18,dd=0;for(const v of eq){peak=Math.max(peak,v);dd=Math.min(dd,v/peak-1)}return dd}
+function sharpe(rets){const s=stdev(rets);return s?mean(rets)/s*Math.sqrt(252):0}
+function corr(a,b){const ma=mean(a),mb=mean(b);let n=0,da=0,db=0;for(let i=0;i<a.length;i++){n+=(a[i]-ma)*(b[i]-mb);da+=(a[i]-ma)**2;db+=(b[i]-mb)**2}return da&&db?n/Math.sqrt(da*db):0}
+function sma(a,n,i){if(i<n-1)return null;let s=0;for(let k=0;k<n;k++)s+=a[i-k];return s/n}
+function emaSeries(a,n){const k=2/(n+1);let e=a[0];return a.map(v=>e=v*k+e*(1-k))}
+function rsiSeries(a,n){const out=[50];let g=0,l=0;for(let i=1;i<a.length;i++){const d=a[i]-a[i-1];g=(g*(n-1)+Math.max(d,0))/n;l=(l*(n-1)+Math.max(-d,0))/n;out.push(l?100-100/(1+g/l):100)}return out}
+function drawLine(cv,series,labels){const c=$(cv);if(!c)return;const x=c.getContext('2d');c.width=c.clientWidth*2;c.height=440;const W=c.width,H=c.height;x.clearRect(0,0,W,H);
+ let all=series.flatMap(s=>s.data);let mn=Math.min(...all),mx=Math.max(...all);if(mn===mx){mn-=1;mx+=1}const pad=(mx-mn)*.08;mn-=pad;mx+=pad;
+ x.strokeStyle='#263d5f';x.fillStyle='#94a9c4';x.font='22px sans-serif';
+ for(let i=0;i<=4;i++){const y=30+(H-70)*i/4;x.beginPath();x.moveTo(90,y);x.lineTo(W-20,y);x.stroke();x.fillText(fmt(mx-(mx-mn)*i/4,1),5,y+7)}
+ series.forEach((s,si)=>{x.strokeStyle=s.color;x.lineWidth=3;x.beginPath();s.data.forEach((v,i)=>{const px=90+(W-120)*i/(s.data.length-1||1),py=30+(H-70)*(mx-v)/(mx-mn);i?x.lineTo(px,py):x.moveTo(px,py)});x.stroke();
+  x.fillStyle=s.color;x.fillText(s.name,100+si*260,26)});
+ if(labels)x.fillText(labels,90,H-8)}
+function drawBars(cv,items){const c=$(cv);if(!c)return;const x=c.getContext('2d');c.width=c.clientWidth*2;c.height=440;const W=c.width,H=c.height;x.clearRect(0,0,W,H);
+ const mx=Math.max(...items.map(i=>Math.abs(i.v)),1);const bw=(W-120)/items.length;x.font='20px sans-serif';
+ items.forEach((it,i)=>{const h=(H-110)*Math.abs(it.v)/mx;const px=80+i*bw+6,py=it.v>=0?H-70-h:H-70;x.fillStyle=it.color||'#38bdf8';x.fillRect(px,py,bw-12,Math.max(h,2));
+  x.fillStyle='#c2d4e6';x.save();x.translate(px+bw/2-6,H-58);x.rotate(-.5);x.textAlign='right';x.fillText(it.label,0,18);x.restore();
+  x.fillStyle='#e8eef7';x.fillText(fmt(it.v,1),px,py-8)});x.strokeStyle='#475569';x.beginPath();x.moveTo(70,H-70);x.lineTo(W-20,H-70);x.stroke()}
+function download(name,text){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'text/csv;charset=utf-8'}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
+function genPrices(seed,days,start,drift,vol){const r=rng(seed);const p=[start];for(let i=1;i<days;i++)p.push(Math.max(1,p[i-1]*Math.exp(drift+vol*gauss(r))));return p}
+function scrollToId(id){$(id).scrollIntoView({behavior:'smooth'})}
+function quiz(btn,ok,msg){const o=btn.parentElement.querySelector('.out');o.innerHTML=(ok?'✅ 答對！':'❌ 再想想。')+msg}
 
 
-function ema(a,w){const k=2/(w+1);const out=[];let e=a[0];a.forEach((v,i)=>{e=i===0?v:v*k+e*(1-k);out.push(e);});return out;}
-function runNaut(){
- const fast=+document.getElementById('nFast').value,slow=+document.getElementById('nSlow').value,qty=+document.getElementById('nQty').value,cap=+document.getElementById('nCap').value,lag=+document.getElementById('nLag').value,feeBps=+document.getElementById('nFee').value/10000,seed=+document.getElementById('nSeed').value,venue=document.getElementById('nVenue').value,inst=document.getElementById('nInst').value;
- if(fast>=slow){alert('快 EMA 必須小於慢 EMA');return;}
- const prices=seededSeries(600,seed*57+3,67000,0.0022,0.00005);
- const f=ema(prices,fast),s=ema(prices,slow);
- let cash=cap,pos=0,equity=[],logs=[`[DataEngine] 載入 ${inst}.${venue} 模擬 Bar 資料 600 根`,`[RiskEngine] 風控啟動：單筆上限 ${qty}、僅紙上模擬`,`[ExecEngine] 撮合模型：延遲 ${lag} 根 Bar、手續費 ${document.getElementById('nFee').value} bps`];
- let pending=[],oid=0,trades=0,wins=0,entryPx=0;
- for(let t=0;t<prices.length;t++){
-   pending=pending.filter(p=>{if(p.at===t){const px=prices[t],fee=px*qty*feeBps;
-     if(p.side==='BUY'){cash-=px*qty+fee;pos+=qty;entryPx=px;logs.push(`[t=${t}] OrderFilled BUY ${qty} ${inst} @ ${fmt(px)} fee=${fmt(fee)}`);logs.push(`[t=${t}] PositionOpened LONG ${qty} @ ${fmt(px)}`);}
-     else{cash+=px*qty-fee;const pnl=(px-entryPx)*qty;if(pnl>0)wins++;trades++;pos-=qty;logs.push(`[t=${t}] OrderFilled SELL ${qty} ${inst} @ ${fmt(px)} fee=${fmt(fee)}`);logs.push(`[t=${t}] PositionClosed PnL=${fmt(pnl)} USDT（模擬）`);}
-     return false;}return true;});
-   if(t>slow){
-     if(f[t-1]<=s[t-1]&&f[t]>s[t]&&pos===0&&!pending.length){oid++;logs.push(`[t=${t}] OrderSubmitted #${oid} BUY ${qty} ${inst} MARKET（訊號：EMA 金叉）`);pending.push({at:Math.min(t+lag,prices.length-1),side:'BUY'});}
-     else if(f[t-1]>=s[t-1]&&f[t]<s[t]&&pos>0&&!pending.length){oid++;logs.push(`[t=${t}] OrderSubmitted #${oid} SELL ${qty} ${inst} MARKET（訊號：EMA 死叉）`);pending.push({at:Math.min(t+lag,prices.length-1),side:'SELL'});}
-   }
-   equity.push(cash+pos*prices[t]);
- }
- const rets=equity.slice(1).map((v,i)=>v/equity[i]-1);
- document.getElementById('nKpi').innerHTML=`<div>期末權益<b>${fmt(equity[equity.length-1],0)}</b></div><div>總報酬<b>${pct(equity[equity.length-1]/cap-1)}</b></div><div>最大回撤<b>${pct(maxDD(equity))}</b></div><div>完整交易次數<b>${trades}</b></div><div>勝率<b>${trades?pct(wins/trades).replace('+',''):'—'}</b></div><div>未平倉<b>${pos} ${inst}</b></div>`;
- drawChart('nChart',[{label:'權益曲線',data:equity,color:'#38bdf8'},{label:'價格（縮放）',data:prices.map(p=>p*cap/prices[0]),color:'#64748b'}]);
- logs.push(`[Portfolio] 回測結束：權益 ${fmt(equity[equity.length-1],0)} USDT（紙上模擬，無真單）`);
- document.getElementById('nLog').textContent=logs.join('\n');
-}
-function genNautCfg(){
- const venue=document.getElementById('nVenue').value,inst=document.getElementById('nInst').value,fast=document.getElementById('nFast').value,slow=document.getElementById('nSlow').value,qty=document.getElementById('nQty').value,cap=document.getElementById('nCap').value;
- document.getElementById('nCfg').textContent=
-`# Nautilus Trader 回測設定（依原版文件風格組裝，僅供閱讀，本頁不執行）
-from nautilus_trader.backtest.engine import BacktestEngine, BacktestEngineConfig
-from nautilus_trader.config import LoggingConfig
-from nautilus_trader.model.identifiers import Venue
-from nautilus_trader.model.objects import Money
-from nautilus_trader.model.currencies import USDT
-from nautilus_trader.model.enums import AccountType, OmsType
+let nLast=null;
+function nautPreset(k){$('n_lat').value=k==='fast'?0:4;$('n_slip').value=k==='fast'?0.02:0.2;nautRun()}
+function nautBacktest(prices,fast,slow,lat,slip,qty,maxQty,cap){
+ const fE=emaSeries(prices,fast),sE=emaSeries(prices,slow);
+ let cash=cap,pos=0,avg=0,eq=[],log=[],fills=0,rejects=0,pending=[],realized=0;
+ for(let t=0;t<prices.length;t++){const p=prices[t];
+  pending=pending.filter(o=>{if(o.execT<=t){const px=p*(1+slip*(o.side==='BUY'?1:-1));
+    if(o.side==='BUY'){if(px*o.qty>cash){log.push([t,'REJECT','資金不足，買單拒絕']);rejects++;return false}
+     avg=(avg*pos+px*o.qty)/(pos+o.qty);pos+=o.qty;cash-=px*o.qty}
+    else{const q=Math.min(o.qty,pos);realized+=(px-avg)*q;pos-=q;cash+=px*q;if(!pos)avg=0}
+    fills++;log.push([t,'FILL',`${o.side} ${o.qty} @ ${fmt(px)}（訊號於第 ${o.sigT} 根，延遲 ${t-o.sigT} 根）`]);return false}return true});
+  if(t>0){const g=fE[t-1]<=sE[t-1]&&fE[t]>sE[t],d=fE[t-1]>=sE[t-1]&&fE[t]<sE[t];
+   if(g&&pos===0&&!pending.length){log.push([t,'SIGNAL',`EMA 金叉 @ ${fmt(p)}，送出買單 ${qty} 股`]);
+    if(qty>maxQty){log.push([t,'REJECT',`單筆 ${qty} 超過風控上限 ${maxQty}`]);rejects++}
+    else pending.push({side:'BUY',qty,execT:t+lat,sigT:t})}
+   else if(d&&pos>0&&!pending.length){log.push([t,'SIGNAL',`EMA 死叉 @ ${fmt(p)}，送出賣單 ${pos} 股`]);
+    pending.push({side:'SELL',qty:pos,execT:t+lat,sigT:t})}}
+  eq.push(cash+pos*p)}
+ return{eq,log,fills,rejects,realized,pos}}
+function nautRun(){const prices=genPrices(+$('n_seed').value,+$('n_days').value,100,+$('n_drift').value/100,+$('n_vol').value/100);
+ const cap=+$('n_cap').value;
+ const r=nautBacktest(prices,+$('n_fast').value,+$('n_slow').value,+$('n_lat').value,+$('n_slip').value/100,+$('n_qty').value,+$('n_maxqty').value,cap);
+ const rets=r.eq.slice(1).map((v,i)=>v/r.eq[i]-1);
+ $('n_ret').textContent=pct(r.eq[r.eq.length-1]/cap-1);$('n_dd').textContent=pct(maxDD(r.eq));
+ $('n_fills').textContent=r.fills;$('n_rejects').textContent=r.rejects;$('n_sharpe').textContent=fmt(sharpe(rets));
+ $('n_outA').innerHTML=`期末淨值 ${fmt(r.eq[r.eq.length-1],0)} 元｜已實現損益 ${fmt(r.realized,0)}｜期末持倉 ${r.pos} 股\n事件總數 ${r.log.length} 條（訊號/成交/拒單全留痕）。延遲 ${$('n_lat').value} 根、滑價 ${$('n_slip').value}%。`;
+ drawLine('n_chart',[{name:'淨值',color:'#38bdf8',data:r.eq},{name:'價格×縮放',color:'#64748b',data:prices.map(p=>cap*p/prices[0])}],'Bar →');
+ nLast={prices,...r};nautLogFilter('all')}
+function nautLogFilter(f){if(!nLast)return;const rows=nLast.log.filter(l=>f==='all'||l[1]===f);
+ $('n_log').innerHTML='<table><tr><th>Bar</th><th>事件</th><th style="text-align:left">內容</th></tr>'+
+ rows.slice(-120).map(l=>`<tr><td>${l[0]}</td><td>${l[1]}</td><td style="text-align:left">${l[2]}</td></tr>`).join('')+'</table>'+
+ (rows.length>120?`<p class="muted">僅顯示最後 120 條，共 ${rows.length} 條。</p>`:'')}
+function nautSweepLat(){const prices=genPrices(+$('n_seed').value,+$('n_days').value,100,+$('n_drift').value/100,+$('n_vol').value/100);
+ const cap=+$('n_cap').value;let rows=[],items=[];
+ for(let lat=0;lat<=5;lat++){const r=nautBacktest(prices,+$('n_fast').value,+$('n_slow').value,lat,+$('n_slip').value/100,+$('n_qty').value,+$('n_maxqty').value,cap);
+  const ret=r.eq[r.eq.length-1]/cap-1;rows.push(`延遲 ${lat} 根：報酬 ${pct(ret)} 成交 ${r.fills} 筆`);items.push({label:lat+'根',v:ret*100,color:ret>=0?'#34d399':'#f87171'})}
+ $('n_outB').innerHTML=rows.join('\n')+'\n延遲侵蝕通常非線性：訊號半衰期短的策略最怕慢。';drawBars('n_chart',items)}
+function nautExport(){if(!nLast)nautRun();download('nautilus_events.csv','bar,event,detail\n'+nLast.log.map(l=>`${l[0]},${l[1]},"${l[2]}"`).join('\n'))}
+nautRun();
 
-engine = BacktestEngine(config=BacktestEngineConfig(
-    trader_id="BACKTESTER-001",
-    logging=LoggingConfig(log_level="INFO"),
-))
-engine.add_venue(
-    venue=Venue("${venue}"),
-    oms_type=OmsType.NETTING,
-    account_type=AccountType.MARGIN,
-    starting_balances=[Money(${cap}, USDT)],
-)
-# 商品：${inst}.${venue}（需先以 DataCatalog 載入歷史資料）
-# 策略：EMACross(fast=${fast}, slow=${slow}, trade_size=${qty})
-# engine.add_strategy(strategy); engine.run(); engine.dispose()
-# 實盤時改用 TradingNode + 對應場地 adapter，策略程式不變（需真帳戶，本頁不連）`;
-}
-runNaut();
+function nautScaleRun(maxPos,step){const prices=genPrices(+$('n_seed').value,+$('n_days').value,100,+$('n_drift').value/100,+$('n_vol').value/100);
+ const cap=+$('n_cap').value,fE=emaSeries(prices,+$('n_fast').value),sE=emaSeries(prices,+$('n_slow').value);
+ let cash=cap,pos=0,eq=[],trades=0;
+ for(let t=1;t<prices.length;t++){const p=prices[t];
+  if(fE[t]>sE[t]&&pos<maxPos){const q=Math.min(step,maxPos-pos);if(q*p<=cash){cash-=q*p*1.0005;pos+=q;trades++}}
+  else if(fE[t]<sE[t]&&pos>0){cash+=pos*p*0.9995;pos=0;trades++}
+  eq.push(cash+pos*p)}
+ return{ret:eq[eq.length-1]/cap-1,dd:maxDD(eq),trades,eq}}
+function nautScale(){const a=nautScaleRun(+$('n_maxpos').value,+$('n_maxpos').value),b=nautScaleRun(+$('n_maxpos').value,+$('n_step').value);
+ $('n_outC').innerHTML=`一次買滿：報酬 ${pct(a.ret)} 回撤 ${pct(a.dd)} 交易 ${a.trades} 次\n分批加碼（每步 ${$('n_step').value} 股）：報酬 ${pct(b.ret)} 回撤 ${pct(b.dd)} 交易 ${b.trades} 次`;
+ drawLine('n_chart2',[{name:'一次買滿',color:'#38bdf8',data:a.eq},{name:'分批加碼',color:'#34d399',data:b.eq}],'Bar →')}
+function nautScaleSweep(){let rows=[];for(const s of[50,100,200,400]){const r=nautScaleRun(+$('n_maxpos').value,s);rows.push(`步長 ${s}：報酬 ${pct(r.ret)} 回撤 ${pct(r.dd)}`)}
+ $('n_outC').innerHTML=rows.join('\n')}
+function nautSLTPRun(sl,tp){const prices=genPrices(+$('n_seed').value,+$('n_days').value,100,+$('n_drift').value/100,+$('n_vol').value/100);
+ const cap=+$('n_cap').value,fE=emaSeries(prices,+$('n_fast').value),sE=emaSeries(prices,+$('n_slow').value);
+ let cash=cap,pos=0,entry=0,eq=[],exits={sl:0,tp:0,sig:0};
+ for(let t=1;t<prices.length;t++){const p=prices[t];
+  if(!pos&&fE[t-1]<=sE[t-1]&&fE[t]>sE[t]){pos=Math.floor(cash*.9/p);entry=p;cash-=pos*p}
+  else if(pos){let why=null;if(sl&&p<entry*(1-sl))why='sl';else if(tp&&p>entry*(1+tp))why='tp';
+   else if(fE[t-1]>=sE[t-1]&&fE[t]<sE[t])why='sig';
+   if(why){cash+=pos*p;pos=0;exits[why]++}}
+  eq.push(cash+pos*p)}
+ return{ret:eq[eq.length-1]/cap-1,dd:maxDD(eq),exits,eq}}
+function nautSLTP(){const a=nautSLTPRun(0,0),b=nautSLTPRun(+$('n_sl').value/100,+$('n_tp').value/100);
+ $('n_outD').innerHTML=`無停損停利：報酬 ${pct(a.ret)} 回撤 ${pct(a.dd)}（訊號出場 ${a.exits.sig} 次）\n停損 ${$('n_sl').value}%／停利 ${$('n_tp').value}%：報酬 ${pct(b.ret)} 回撤 ${pct(b.dd)}（停損 ${b.exits.sl}、停利 ${b.exits.tp}、訊號 ${b.exits.sig} 次）`;
+ drawLine('n_chart2',[{name:'無SLTP',color:'#38bdf8',data:a.eq},{name:'有SLTP',color:'#f472b6',data:b.eq}],'Bar →')}
+function nautSLTPSweep(){let rows=[];for(const sl of[2,4,6,8,12]){const r=nautSLTPRun(sl/100,+$('n_tp').value/100);rows.push(`停損 ${sl}%：報酬 ${pct(r.ret)} 回撤 ${pct(r.dd)} 停損次數 ${r.exits.sl}`)}
+ $('n_outD').innerHTML=rows.join('\n')}
+
+
+function nautCircuitRun(limit,drift,vol){const prices=genPrices(+$('n_seed').value,+$('n_days').value,100,drift,vol);
+ const cap=+$('n_cap').value,fE=emaSeries(prices,+$('n_fast').value),sE=emaSeries(prices,+$('n_slow').value);
+ let cash=cap,pos=0,eq=[],halted=0,dayStart=cap;
+ for(let t=1;t<prices.length;t++){const p=prices[t];const cur=cash+pos*p;
+  if(t%1===0){const dayRet=cur/dayStart-1;
+   if(limit&&dayRet<-limit&&pos>0){cash+=pos*p;pos=0;halted++}
+   dayStart=cur}
+  if(!pos&&fE[t-1]<=sE[t-1]&&fE[t]>sE[t]&&!(limit&&(cur/dayStart-1)<-limit)){pos=Math.floor(cash*.9/p);cash-=pos*p}
+  else if(pos&&fE[t-1]>=sE[t-1]&&fE[t]<sE[t]){cash+=pos*p;pos=0}
+  eq.push(cash+pos*p)}
+ return{ret:eq[eq.length-1]/cap-1,dd:maxDD(eq),halted,eq}}
+function nautCircuit(){const a=nautCircuitRun(0,+$('n_drift').value/100,+$('n_vol').value/100);
+ const b=nautCircuitRun(+$('n_daily').value/100,+$('n_drift').value/100,+$('n_vol').value/100);
+ $('n_outE').innerHTML=`無熔斷：報酬 ${pct(a.ret)} 回撤 ${pct(a.dd)}\n單日虧損 ${$('n_daily').value}% 熔斷：報酬 ${pct(b.ret)} 回撤 ${pct(b.dd)}（觸發 ${b.halted} 次）`;
+ drawLine('n_chart3',[{name:'無熔斷',color:'#38bdf8',data:a.eq},{name:'有熔斷',color:'#34d399',data:b.eq}],'Bar →')}
+function nautCircuitCrash(){const a=nautCircuitRun(0,-.004,.03),b=nautCircuitRun(+$('n_daily').value/100,-.004,.03);
+ $('n_outE').innerHTML=`崩盤行情（漂移-0.4%/日、波動3%）：\n無熔斷：報酬 ${pct(a.ret)} 回撤 ${pct(a.dd)}\n有熔斷：報酬 ${pct(b.ret)} 回撤 ${pct(b.dd)}（觸發 ${b.halted} 次）`}
+function nautPairs(){if(!nLast)nautRun();const fills=nLast.log.filter(l=>l[1]==='FILL');let pairs=[],open=null;
+ for(const f of fills){const m=f[2].match(/(BUY|SELL) (\d+) @ ([\d,]+\.?\d*)/);if(!m)continue;
+  const px=parseFloat(m[3].replace(/,/g,''));
+  if(m[1]==='BUY')open={px,qty:+m[2]};else if(open){pairs.push((px-open.px)*Math.min(open.qty,+m[2]));open=null}}
+ return pairs}
+function nautSignalStats(){const pairs=nautPairs();if(!pairs.length){$('n_outF').textContent='尚無完整買賣配對，先跑回測或放寬參數。';return}
+ const wins=pairs.filter(x=>x>0),loss=pairs.filter(x=>x<=0);
+ $('n_outF').innerHTML=`完整交易 ${pairs.length} 筆｜勝率 ${pct(wins.length/pairs.length,0)}\n平均獲利 ${wins.length?fmt(mean(wins),0):0}｜平均虧損 ${loss.length?fmt(mean(loss),0):0}\n每筆期望值 ${fmt(mean(pairs),0)} 元。${mean(pairs)>0?'期望值為正，但要扣除未計成本再判斷。':'期望值為負，策略在這段行情不成立。'}`}
+function nautExpectancy(){const pairs=nautPairs();if(!pairs.length){nautSignalStats();return}
+ const wins=pairs.filter(x=>x>0),loss=pairs.filter(x=>x<=0);
+ const w=wins.length/pairs.length,aw=wins.length?mean(wins):0,al=loss.length?Math.abs(mean(loss)):1;
+ let rows=[];for(const dw of[-.1,-.05,0,.05,.1])rows.push(`勝率 ${pct(Math.max(0,Math.min(1,w+dw)),0)}：期望值 ${fmt((w+dw)*aw-(1-w-dw)*al,0)} 元/筆`);
+ $('n_outF').innerHTML=rows.join('\n')}
+
+
+function nautComboData(){const prices=genPrices(+$('n_seed').value,+$('n_days').value,100,+$('n_drift').value/100,+$('n_vol').value/100);
+ const cap=+$('n_cap').value;
+ const a=nautBacktest(prices,5,15,+$('n_lat').value,+$('n_slip').value/100,+$('n_qty').value,+$('n_maxqty').value,cap/2);
+ const b=nautBacktest(prices,20,60,+$('n_lat').value,+$('n_slip').value/100,+$('n_qty').value,+$('n_maxqty').value,cap/2);
+ const combo=a.eq.map((v,i)=>v+b.eq[i]);return{a,b,combo,cap}}
+function nautCombo(){const{a,b,combo,cap}=nautComboData();
+ $('n_outG').innerHTML=`快策略(5/15)：報酬 ${pct(a.eq[a.eq.length-1]/(cap/2)-1)} 回撤 ${pct(maxDD(a.eq))}\n慢策略(20/60)：報酬 ${pct(b.eq[b.eq.length-1]/(cap/2)-1)} 回撤 ${pct(maxDD(b.eq))}\n組合：報酬 ${pct(combo[combo.length-1]/cap-1)} 回撤 ${pct(maxDD(combo))}`;
+ drawLine('n_chart4',[{name:'組合淨值',color:'#34d399',data:combo},{name:'快策略×2',color:'#38bdf8',data:a.eq.map(v=>v*2)},{name:'慢策略×2',color:'#f59e0b',data:b.eq.map(v=>v*2)}],'Bar →')}
+function nautComboCorr(){const{a,b}=nautComboData();
+ const ra=a.eq.slice(1).map((v,i)=>v/a.eq[i]-1),rb=b.eq.slice(1).map((v,i)=>v/b.eq[i]-1);
+ $('n_outG').innerHTML=`兩策略日報酬相關性 ${fmt(corr(ra,rb),3)}。${corr(ra,rb)<0.7?'相關性不高，組合分散效果明顯。':'相關性偏高，分散效果有限——同市場同邏輯本來就容易同漲同跌。'}`}
+function nautRecovery(){if(!nLast)nautRun();const eq=nLast.eq;let peak=eq[0],peakT=0,worst={dd:0,dur:0},curStart=null;
+ for(let t=0;t<eq.length;t++){if(eq[t]>=peak){if(curStart!==null){const dur=t-curStart;if(dur>worst.dur)worst.dur=dur;curStart=null}peak=eq[t];peakT=t}
+  else{if(curStart===null)curStart=peakT;worst.dd=Math.min(worst.dd,eq[t]/peak-1)}}
+ const ongoing=curStart!==null?eq.length-1-curStart:0;
+ $('n_outH').innerHTML=`最大回撤 ${pct(worst.dd)}｜最長修復期 ${Math.max(worst.dur,ongoing)} 根 Bar${ongoing?'（期末仍未修復，已持續 '+ongoing+' 根）':''}\n回撤 -20% 需要漲 25% 才回本、-50% 需要漲 100%——這就是風控優先於報酬的數學。`}
+
+
+function nautLimitRun(disc){const prices=genPrices(+$('n_seed').value,+$('n_days').value,100,+$('n_drift').value/100,+$('n_vol').value/100);
+ const cap=+$('n_cap').value,fE=emaSeries(prices,+$('n_fast').value),sE=emaSeries(prices,+$('n_slow').value);
+ let cash=cap,pos=0,eq=[],pendingLimit=null,filled=0,missed=0;
+ for(let t=1;t<prices.length;t++){const p=prices[t];
+  if(pendingLimit&&!pos){if(p<=pendingLimit){pos=Math.floor(cash*.9/pendingLimit);cash-=pos*pendingLimit;filled++;pendingLimit=null}
+   else if(fE[t]<sE[t]){pendingLimit=null;missed++}}
+  if(!pos&&!pendingLimit&&fE[t-1]<=sE[t-1]&&fE[t]>sE[t]){if(disc===0){pos=Math.floor(cash*.9/p);cash-=pos*p;filled++}else pendingLimit=p*(1-disc)}
+  else if(pos&&fE[t-1]>=sE[t-1]&&fE[t]<sE[t]){cash+=pos*p;pos=0}
+  eq.push(cash+pos*p)}
+ return{ret:eq[eq.length-1]/cap-1,dd:maxDD(eq),filled,missed,eq}}
+function nautLimit(){const a=nautLimitRun(0),b=nautLimitRun(+$('n_limdisc').value/100);
+ $('n_outI').innerHTML=`市價單：報酬 ${pct(a.ret)} 回撤 ${pct(a.dd)} 成交 ${a.filled} 次\n限價折價 ${$('n_limdisc').value}%：報酬 ${pct(b.ret)} 回撤 ${pct(b.dd)} 成交 ${b.filled} 次、錯過 ${b.missed} 次`;
+ drawLine('n_chart4',[{name:'市價',color:'#38bdf8',data:a.eq},{name:'限價',color:'#34d399',data:b.eq}],'Bar →')}
+function nautLimitSweep(){let rows=[];for(const d of[0,.25,.5,1,2]){const r=nautLimitRun(d/100);rows.push(`折價 ${d}%：報酬 ${pct(r.ret)} 成交 ${r.filled} 錯過 ${r.missed}`)}
+ $('n_outI').innerHTML=rows.join('\n')}
+function nautUlcer(){if(!nLast)nautRun();const eq=nLast.eq;let peak=-1e18,sum=0;
+ for(const v of eq){peak=Math.max(peak,v);const dd=(v/peak-1)*100;sum+=dd*dd}
+ const ui=Math.sqrt(sum/eq.length);
+ $('n_outJ').innerHTML=`Ulcer Index = ${fmt(ui)}（單位 %）。最大回撤 ${pct(maxDD(eq))}。\nUI 越小代表淨值長期貼近高點、持有壓力越低；只看最大回撤會忽略「在水下待多久」。`}
+
+
+function nautQueue(){const q=+$('n_queue').value,v=+$('n_mktvol').value;
+ const wait=q/Math.max(1,v);const prob=1-Math.exp(-v*5/Math.max(1,q));
+ $('n_outK').innerHTML=`前方 ${fmt(q,0)} 股、市場每分鐘成交 ${fmt(v,0)} 股\n預估排到你約 ${fmt(wait,1)} 分鐘，5 分鐘內成交機率約 ${pct(prob,0)}。\n高頻策略拚的就是排隊位置與延遲，這也是 Rust 核心的價值。`}
+function nautGap(){if(!nLast)nautRun();const cap=+$('n_cap').value;const exposure=nLast.pos*(nLast.prices[nLast.prices.length-1])/cap;
+ let rows=[5,10,15,20].map(g=>`跳空 -${g}%：淨值傷害約 ${pct(exposure*g/100)}（目前曝險 ${pct(exposure,0)}）`);
+ $('n_outL').innerHTML=rows.join('\n')+'\n曝險越接近滿倉，跳空傷害越直接。停損單在跳空時也只能以跳空後價格成交。'}
+
 </script></body></html>
